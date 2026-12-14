@@ -155,7 +155,9 @@ a:hover{color:#cfe0ff}.card a:hover{color:#06357d}
   <section class="block" id="mailing-list" style="padding-top:0"><div class="wrap"><div class="card signup">
     <h2>Mailing <span>List</span></h2>
     <p style="margin:0 0 6px">Be the first to hear about new shows and videos. No spam, just the occasional note from the band.</p>
-    <form id="list-form" novalidate>
+    <form id="list-form" name="mailing-list" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+      <input type="hidden" name="form-name" value="mailing-list">
+      <p hidden><label>Leave this empty: <input name="bot-field"></label></p>
       <label for="l-email">Email</label>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:stretch">
         <input id="l-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com" style="flex:1 1 260px">
@@ -237,7 +239,7 @@ a:hover{color:#cfe0ff}.card a:hover{color:#06357d}
     <div class="card">
       <h3>Direct</h3>
       <p style="color:var(--text)">Booking: <a id="mail-link" href="#contact"></a></p>
-      <p style="color:var(--text)">Follow: <a href="https://www.youtube.com/playlist?list=PLBsjoILqiQXA" target="_blank" rel="noopener">YouTube playlist</a></p>
+      <p style="color:var(--text)">Follow: <a href="https://www.facebook.com/profile.php?id=61597560235792" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.youtube.com/playlist?list=PLBsjoILqiQXA" target="_blank" rel="noopener">YouTube playlist</a></p>
     </div>
   </div></section>
 </div>
@@ -245,15 +247,13 @@ a:hover{color:#cfe0ff}.card a:hover{color:#06357d}
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer"><button class="x" id="lb-x" aria-label="Close">&times;</button><button class="pv" id="lb-p" aria-label="Previous photo">&lsaquo;</button><img id="lb-img" alt=""><p id="lb-cap"></p><button class="nx" id="lb-n" aria-label="Next photo">&rsaquo;</button></div>
 
-<footer><div class="wrap">© <span id="yr">2026</span> Moon Scooter · Soul Jazz &amp; Deep Funk · <a href="#contact">Book us</a><br>Photos: Iron Mike Savoia / Savoia Photography Live</div></footer>
+<footer><div class="wrap">© <span id="yr">2026</span> Moon Scooter · Soul Jazz &amp; Deep Funk · <a href="#contact">Book us</a> · <a href="https://www.facebook.com/profile.php?id=61597560235792" target="_blank" rel="noopener">Facebook</a><br>Photos: Iron Mike Savoia / Savoia Photography Live</div></footer>
 
 <script>
 /* ===== EDIT THESE ===== */
 var BAND_EMAIL = "rootsmusicguy@gmail.com";
-// Mailing list: paste the form address from your email-list service here
-// (for example a Formspree, Mailchimp or Buttondown form URL).
-// Left empty, each signup opens the visitor's email app with a note to BAND_EMAIL.
-var MAILING_LIST_URL = "";
+// Mailing list: signups are collected by Netlify Forms (form name "mailing-list").
+// See them in Netlify under the project's Forms page.
 // true = videos play inside the page (works on a real web address).
 // false = each video is a button that opens it on YouTube.
 var EMBED_VIDEOS = true;
@@ -325,15 +325,11 @@ lf.addEventListener("submit",function(ev){
   ev.preventDefault();
   var em=document.getElementById("l-email").value.trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){lmsg.textContent="Please enter a valid email address.";return}
-  if(MAILING_LIST_URL){
-    var fd=new FormData();fd.append("email",em);
-    fetch(MAILING_LIST_URL,{method:"POST",body:fd,headers:{Accept:"application/json"}}).then(function(r){
-      if(!r.ok)throw 0;lf.reset();lmsg.textContent="Thanks! You’re on the list.";
-    }).catch(function(){lmsg.textContent="Sorry, that didn’t go through. Please try again, or email "+BAND_EMAIL+"."});
-  }else{
-    location.href="mailto:"+BAND_EMAIL+"?subject="+encodeURIComponent("Add me to the Moon Scooter mailing list")+"&body="+encodeURIComponent("Please add this address to the mailing list: "+em);
-    lmsg.textContent="Thanks! Send the email that just opened to finish signing up.";
-  }
+  var btn=lf.querySelector("button[type=submit]");btn.disabled=true;lmsg.textContent="Sending…";
+  var body=new URLSearchParams({"form-name":"mailing-list","email":em,"bot-field":lf.querySelector("[name=bot-field]").value}).toString();
+  fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body}).then(function(r){
+    if(!r.ok)throw 0;lf.reset();lmsg.textContent="Thanks! You’re on the list.";
+  }).catch(function(){lmsg.textContent="Sorry, that didn’t go through. Please try again, or email "+BAND_EMAIL+"."}).then(function(){btn.disabled=false});
 });
 var PAGES=["home","videos","photos","press","contact"];
 function route(){
